@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Kept switching limited to visible windows of the frontmost application when Stage Manager is disabled.
+
 ## [1.0.3] - 2026-06-20
 
 ### Changed

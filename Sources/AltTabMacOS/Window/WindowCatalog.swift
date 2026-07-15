@@ -17,7 +17,7 @@ final class WindowCatalog {
     }
 
     @MainActor
-    func fetchVisibleWindows(excluding ownPID: pid_t) -> [WindowEntry] {
+    func fetchVisibleWindows(ownedBy targetPID: pid_t, excluding ownPID: pid_t) -> [WindowEntry] {
         let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
         guard let cgWindows = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else {
             return []
@@ -26,7 +26,13 @@ final class WindowCatalog {
         var axCache: [pid_t: [AccessibilityBridge.AXWindowSnapshot]] = [:]
         var seen = Set<String>()
         for (index, info) in cgWindows.enumerated() {
-            guard let entry = makeEntry(from: info, zIndex: index, excluding: ownPID, axCache: &axCache) else {
+            guard let entry = makeEntry(
+                from: info,
+                zIndex: index,
+                ownedBy: targetPID,
+                excluding: ownPID,
+                axCache: &axCache
+            ) else {
                 continue
             }
             guard seen.insert(entry.id).inserted else { continue }
@@ -51,12 +57,13 @@ final class WindowCatalog {
     private func makeEntry(
         from info: [String: Any],
         zIndex: Int,
+        ownedBy targetPID: pid_t,
         excluding ownPID: pid_t,
         axCache: inout [pid_t: [AccessibilityBridge.AXWindowSnapshot]]
     ) -> WindowEntry? {
         guard let pidNumber = info[kCGWindowOwnerPID as String] as? NSNumber else { return nil }
         let pid = pidNumber.int32Value
-        guard pid != ownPID else { return nil }
+        guard pid == targetPID, pid != ownPID else { return nil }
         let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue ?? 0
         guard layer == 0 else { return nil }
         let alpha = (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1
