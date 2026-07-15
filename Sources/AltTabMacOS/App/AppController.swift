@@ -17,6 +17,7 @@ final class AppController {
     private lazy var panelController = SwitcherPanelController()
     private var hasStarted = false
     private var switcherOriginIdentity: WindowIdentity?
+    private var switcherApplicationPID: pid_t?
     private var switcherScreen: NSScreen?
 
     var permissionStatusTitle: String {
@@ -60,6 +61,7 @@ final class AppController {
         history.stop()
         switcherVisible = false
         switcherOriginIdentity = nil
+        switcherApplicationPID = nil
         switcherScreen = nil
         panelController.hide()
     }
@@ -87,9 +89,19 @@ final class AppController {
             NSSound.beep()
             return
         }
+        if switcherVisible {
+            moveSelection()
+            return
+        }
         let ownPID = ProcessInfo.processInfo.processIdentifier
-        let currentContext = bridge.currentFocusedWindowContext()
-        let rawWindows = catalog.fetchVisibleWindows(excluding: ownPID)
+        guard let currentContext = bridge.currentFocusedWindowContext() else {
+            NSSound.beep()
+            return
+        }
+        let rawWindows = catalog.fetchVisibleWindows(
+            ownedBy: currentContext.identity.pid,
+            excluding: ownPID
+        )
         let currentIdentity = resolvedCurrentIdentity(from: currentContext, in: rawWindows)
         let orderedWindows = history.order(entries: rawWindows, current: currentIdentity)
         guard !orderedWindows.isEmpty else {
@@ -97,28 +109,29 @@ final class AppController {
             return
         }
         visibleWindows = orderedWindows
-        if switcherVisible {
-            moveSelection()
-        } else {
-            selectedIndex = initialSelectionIndex(in: orderedWindows, current: currentIdentity)
-            switcherVisible = true
-            switcherOriginIdentity = currentIdentity
-            switcherScreen = ScreenLocator.screen(
-                containing: currentContext?.frame ?? orderedWindows[selectedIndex].frame
-            )
-            hotKeys.beginSwitcherSession()
-        }
+        selectedIndex = initialSelectionIndex(in: orderedWindows, current: currentIdentity)
+        switcherVisible = true
+        switcherOriginIdentity = currentIdentity
+        switcherApplicationPID = currentContext.identity.pid
+        switcherScreen = ScreenLocator.screen(containing: currentContext.frame)
+        hotKeys.beginSwitcherSession()
         panelController.show(on: switcherScreen, windows: visibleWindows, selectedIndex: selectedIndex)
     }
 
     func activateSelectionIfNeeded() {
         guard switcherVisible, visibleWindows.indices.contains(selectedIndex) else { return }
         let selectedWindow = visibleWindows[selectedIndex]
+        guard let switcherApplicationPID, selectedWindow.pid == switcherApplicationPID else {
+            cancelSwitcher()
+            NSSound.beep()
+            return
+        }
         let previousIdentity = switcherOriginIdentity
         switcherVisible = false
         hotKeys.endSwitcherSession()
         panelController.hide()
         switcherOriginIdentity = nil
+        self.switcherApplicationPID = nil
         switcherScreen = nil
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -136,6 +149,7 @@ final class AppController {
         switcherVisible = false
         hotKeys.endSwitcherSession()
         switcherOriginIdentity = nil
+        switcherApplicationPID = nil
         switcherScreen = nil
         panelController.hide()
     }

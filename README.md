@@ -1,15 +1,15 @@
 # AltTabMacOS
 
-A native macOS utility that switches individual windows with `Option + Tab`.
+A native macOS utility that switches between visible windows of the frontmost application with `Option + Tab`.
 
-Displays an HUD switcher above all spaces, collects the list of visible windows via `CGWindowList`, and moves focus to the selected window through the Accessibility API.
+Displays an HUD switcher above all spaces, collects visible windows belonging to the frontmost application via `CGWindowList`, and moves focus to the selected window through the Accessibility API.
 
 > This is an open-source utility distributed without a Developer ID signature. Local builds use an ad-hoc signature, and the app requires Accessibility permission because macOS exposes window inspection and focusing through the Accessibility API.
 
 ## Features
 
 - Global hotkey: `Option + Tab`
-- Switches between individual windows, not just applications
+- Switches only between visible windows of the frontmost application, whether Stage Manager is enabled or disabled
 - HUD overlay with the window list and current selection
 - Activates the selected window when `Option` is released
 - Cancels switching with `Esc`
@@ -76,13 +76,13 @@ If access has not been granted, the main window will show the permission status 
 
 1. Keep `AltTabMacOS` running in the background.
 2. Hold `Option`.
-3. Press `Tab` to move forward through the list of visible windows.
+3. Press `Tab` to move forward through the visible windows of the frontmost application.
 4. Release `Option` — focus will move to the selected window.
 5. Press `Esc` to close the HUD without switching.
 
 ## How Switching Works
 
-- The list is built from on-screen windows via `CGWindowListCopyWindowInfo`
+- The list is built from on-screen windows belonging to the frontmost application via `CGWindowListCopyWindowInfo`
 - System and minimized windows are excluded
 - Order is based on z-order and a local history of recent switches
 - On activation the window is raised and receives focus through the Accessibility API
