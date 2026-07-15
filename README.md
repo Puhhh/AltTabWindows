@@ -96,15 +96,18 @@ If access has not been granted, the main window will show the permission status 
 
 ## Release Checklist
 
-1. Update `CFBundleShortVersionString` and `CFBundleVersion` in `make-app.sh`.
+1. Update `CFBundleShortVersionString` and `CFBundleVersion` in `make-app.sh`, plus `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project.
 2. Run `bash make-app.sh`.
-3. Test `/Applications/AltTabMacOS.app` on a clean launch with Accessibility permission granted.
+3. Move the built `AltTabMacOS.app` to `/Applications`, then test a clean launch with Accessibility permission granted.
 4. Commit the version change, push the release branch, open a PR, and merge it to `main`.
 5. Create and push a signed release tag from the merged `main` commit:
 
 ```bash
-git tag -s -m "v1.0.3" v1.0.3
-git push origin main v1.0.3
+git switch main
+git pull --ff-only origin main
+VERSION=v1.0.4
+git tag -s -m "$VERSION" "$VERSION"
+git push origin "$VERSION"
 ```
 
 GitHub Actions will build `AltTabMacOS.app`, verify the ad-hoc signature, package `AltTabMacOS.app.zip`, and attach it to the GitHub release.
